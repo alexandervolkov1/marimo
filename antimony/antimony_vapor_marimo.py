@@ -42,8 +42,8 @@ def _(Path, np, plt):
     LIQUID_VALID_MIN_C = 785.0
     LIQUID_VALID_MAX_C = 1100.0
 
-    # SVG-файлы сохраняются в текущую рабочую папку
-    OUTPUT_DIR = Path.cwd()
+
+    OUTPUT_DIR = Path(__file__).resolve().parent
     PRESSURE_SVG = OUTPUT_DIR / "sb_vapor_pressure.svg"
     FLUX_SVG = OUTPUT_DIR / "sb_evaporation_flux.svg"
 

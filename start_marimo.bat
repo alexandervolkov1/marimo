@@ -1,4 +1,3 @@
-```bat
 @echo off
 cd /d "%~dp0"
 
@@ -24,4 +23,3 @@ echo ERROR: Something went wrong.
 pause
 
 :end
-```

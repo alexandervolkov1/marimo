@@ -73,7 +73,54 @@ def _():
         line_width=3,
     )
 
-    for position in atom_positions:
+    ez = (a1 + a2 + a3) / np.linalg.norm(a1 + a2 + a3)
+    ex = (a2 - a1) / np.linalg.norm(a2 - a1)
+    ey = np.cross(ez, ex)
+
+    basis = np.column_stack([ex, ey, ez])
+
+    candidate_positions = np.array([
+        position + i * a1 + j * a2 + k * a3
+        for i in range(-4, 5)
+        for j in range(-4, 5)
+        for k in range(-4, 5)
+        for position in atom_positions
+    ])
+
+    center = atom_positions.mean(axis=0)
+
+    cell.points = (vertices - center) @ basis
+
+    candidate_positions = (candidate_positions - center) @ basis
+
+    cube_size = 14.0
+
+    mask = np.all(
+        np.abs(candidate_positions) <= cube_size / 2,
+        axis=1,
+    )
+
+    crystal_positions = candidate_positions[mask]
+
+    z = crystal_positions[:, 2]
+
+    mask = (
+        ~np.isclose(z, z.min())
+        & ~np.isclose(z, z.max())
+    )
+
+    crystal_positions = crystal_positions[mask]
+
+    reference_atom = atom_positions[0]
+
+    distances = np.linalg.norm(
+        crystal_positions - reference_atom,
+        axis=1,
+    )
+
+    print(np.sort(distances)[:10])
+
+    for position in crystal_positions:
         atom = pv.Sphere(
             radius=0.85,
             center=position,
@@ -86,6 +133,18 @@ def _():
             color="#d5d9df",
             smooth_shading=True,
         )
+    for i, p1 in enumerate(crystal_positions):
+        for p2 in crystal_positions[i + 1:]:
+            distance = np.linalg.norm(p2 - p1)
+
+            if distance < 3.1:
+                bond = pv.Line(p1, p2).tube(radius=0.12)
+
+                plotter.add_mesh(
+                    bond,
+                    color="#a8b8c8",
+                    smooth_shading=True,
+                )
 
     plotter.add_axes()
     plotter.camera_position = "iso"

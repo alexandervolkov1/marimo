@@ -111,7 +111,7 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider):
                 lines.extend([2, i, j])
 
     plotter = pv.Plotter()
-    plotter.set_background("#20252b")  # pyright: ignore
+    plotter.set_background("#20252b")
 
     ez = (a1 + a2 + a3) / np.linalg.norm(a1 + a2 + a3)
     ex = (a2 - a1) / np.linalg.norm(a2 - a1)
@@ -177,7 +177,7 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider):
     )
 
     plotter.add_mesh(
-        atoms, # pyright: ignore
+        atoms,
         color="#d5d9df",
         smooth_shading=True,
     )
@@ -227,12 +227,12 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider):
         )
 
         plotter.add_mesh(
-            bonds,  # pyright: ignore
+            bonds,
             color="a8b8c8",
             smooth_shading=True,
         )
 
-    plotter.add_axes()  # pyright: ignore
+    plotter.add_axes()
     plotter.camera_position = "iso"
 
     plotter.trame.show(mode="html")

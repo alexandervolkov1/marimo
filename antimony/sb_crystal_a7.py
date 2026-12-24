@@ -37,7 +37,7 @@ def _():
         start=0,
         stop=100,
         step=1,
-        value=100,
+        value=60,
         label="A7 distortion, %",
         show_value=True,
         debounce=True,
@@ -48,7 +48,41 @@ def _():
         distortion_slider,
     ])
 
-    return cube_slider, layer_slider, show_cell, distortion_slider
+    return cube_slider, layer_slider, show_cell, distortion_slider, mo
+
+
+@app.cell(hide_code=True)
+def _(mo, set_camera):
+    view_3d = mo.ui.button(
+        label="3D",
+        on_click=lambda _: set_camera("3D")
+    )
+
+    view_top = mo.ui.button(
+            label="Top",
+            on_click=lambda _: set_camera("Top"),
+        )
+
+    view_x = mo.ui.button(
+        label="Side X",
+        on_click=lambda _: set_camera("Side X"),
+    )
+
+    view_y = mo.ui.button(
+        label="Side Y",
+        on_click=lambda _: set_camera("Side Y"),
+    )
+
+    view_cubic = mo.ui.button(
+        label="Cubic [001]",
+        on_click=lambda _: set_camera("Cubic [001]"),
+    )
+
+    mo.hstack(
+        [view_3d, view_top, view_x, view_y, view_cubic],
+        justify="start",
+    )
+    return # noqa
 
 
 @app.cell(hide_code=True)
@@ -59,23 +93,90 @@ def _():
     plotter.set_background("#20253b")
     plotter.add_axes()
 
-    plotter.camera_position = [
-        (25, 25, 25),
-        (0, 0, 0),
-        (0, 0, 1),
-    ]
+    camera_views = {
+        "3D": [
+            (41, -11, 5),
+            (0, 0, 0),
+            (0, 0, 1),
+        ],
+        "Top": [
+            (0, 0, 45),
+            (0, 0, 0),
+            (0, 1, 0),
+        ],
+        "Side X": [
+            (45, 0, 0),
+            (0, 0, 0),
+            (0, 0, 1),
+        ],
+        "Side Y": [
+            (0, -45, 0),
+            (0, 0, 0),
+            (0, 0, 1),
+        ],
+        "Cubic [001]": [
+            (0, -45 * (2 / 3)**0.5, 45 / 3**0.5),
+            (0, 0, 0),
+            (1 / 2**0.5, 1 / 6**0.5, 1 / 3**0.5),
+        ],
+    }
+
+    plotter.camera_position = camera_views["3D"]
 
     plotter.enable_parallel_projection()
     plotter.camera.parallel_scale = 16.0
+
+
+    def set_mesh(name, mesh, **kwargs):
+        actor = plotter.actors.get(name)
+
+        if mesh is None:
+            if actor is not None:
+                actor.visibility = False
+            return
+
+        if actor is None:
+            plotter.add_mesh(
+                mesh,
+                name=name,
+                reset_camera=False,
+                render=False,
+                **kwargs,
+            )
+        else:
+            assert isinstance(actor, pv.Actor)
+            actor.mapper.dataset = mesh
+            actor.mapper.Update()
+            actor.visibility = True
+
+
     scene = plotter.trame.show(mode="client")
 
+
+    def sync_camera(*args, **kwargs):
+        scene.viewer.push_camera()
+
+
+    for view in scene.viewer.views:
+        view.on_ready = sync_camera
+
+    scene.viewer.layout.flush_content()
+
+
+    def set_camera(name):
+        plotter.camera_position = camera_views[name]
+        plotter.enable_parallel_projection()
+        plotter.camera.parallel_scale = 16.0
+        scene.viewer.push_camera()
+
+
     scene # noqa
-    return plotter, pv, scene
+    return plotter, pv, scene, set_mesh, set_camera
 
 
 @app.cell(hide_code=True)
 def _(cube_slider, layer_slider, show_cell, distortion_slider,
-      plotter, pv, scene):
+      plotter, pv, scene, set_mesh):
     import numpy as np
 
     t = distortion_slider.value / 100.0
@@ -172,26 +273,18 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider,
 
     crystal_positions = candidate_positions[mask_xy & mask_z]
 
-    for name in ("cell", "atoms", "short_bonds", "long_bonds"):
-        plotter.remove_actor(
-            name,
-            reset_camera=False,
-            render=False,
-        )
-
     if show_cell.value:
         cell = pv.PolyData((vertices - center) @ basis)
         cell.lines = np.array(lines)
 
-        plotter.add_mesh(
+        set_mesh(
+            "cell",
             cell,
-            name="cell",
             color="#8abbd8",
             line_width=3,
-            reset_camera=False,
-            render=False,
         )
-
+    else:
+        set_mesh("cell", None)
 
     atom_geometry = pv.Sphere(
         radius=0.85,
@@ -205,13 +298,11 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider,
         scale=False,
     )
 
-    plotter.add_mesh(
+    set_mesh(
+        "atoms",
         atoms,
-        name="atoms",
         color="#d5d9df",
         smooth_shading=True,
-        reset_camera=False,
-        render=False,
     )
 
     delta = (1 - 2 * u) * (a1 + a2 + a3)
@@ -241,6 +332,7 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider,
         ("long_bonds", long_bonds, 0.12 * (1 - t)),
     ]:
         if radius <= 0 or not np.any(mask):
+            set_mesh(name, None)
             continue
 
         connectivity = np.column_stack([
@@ -258,13 +350,11 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider,
             capping=False,
         )
 
-        plotter.add_mesh(
+        set_mesh(
+            name,
             bonds,
-            name=name,
-            color="a8b8c8",
+            color="#a8b8c8",
             smooth_shading=True,
-            reset_camera=False,
-            render=False,
         )
 
     scene.viewer.update()

@@ -12,8 +12,8 @@ def _():
         start=8,
         stop=20,
         step=1,
-        value=14,
-        label="Size of sample, Å",
+        value=20,
+        label="Size of the sample, Å",
         show_value=True,
         debounce=True,
     )
@@ -29,15 +29,15 @@ def _():
     )
 
     show_cell = mo.ui.checkbox(
-        value=True,
+        value=False,
         label="Unit cell",
     )
 
     distortion_slider = mo.ui.slider(
         start=0,
-        stop=100,
+        stop=200,
         step=1,
-        value=60,
+        value=100,
         label="A7 distortion, %",
         show_value=True,
         debounce=True,
@@ -97,7 +97,7 @@ def _():
 
     camera_views = {
         "3D": [
-            (41, -11, 5),
+            (41, -7, 3),
             (0, 0, 0),
             (0, 0, 1),
         ],
@@ -152,8 +152,12 @@ def _():
 
     scene = plotter.trame.show(mode="client")
 
+    camera_state = {"initialized": False}
+
     def sync_camera(*args, **kwargs):
-        scene.viewer.push_camera()
+        if not camera_state["initialized"]:
+            scene.viewer.push_camera()
+            camera_state["initialized"] = True
 
     for view in scene.viewer.views:
         view.on_ready = sync_camera
@@ -185,9 +189,33 @@ def _(
 
     t = distortion_slider.value / 100.0
 
-    a = 4.50661
-    alpha_deg = 60.0 + t * (57.0 + 6.5 / 60.0 - 60.0)
+    a_sb = 4.50661
+    alpha_sb_deg = 57.0 + 6.5 / 60.0
+
+    alpha_deg = 60.0 + t * (alpha_sb_deg - 60.0)
     u = 0.25 + t * (0.233 - 0.25)
+
+    alpha = np.deg2rad(alpha_deg)
+
+
+    def volume_factor(angle):
+        c = np.cos(angle)
+        return (1 - c) * np.sqrt(1 + 2 * c)
+
+
+    volume_sb = a_sb**3 * volume_factor(
+        np.deg2rad(alpha_sb_deg),
+    )
+
+    a = (volume_sb / volume_factor(alpha)) ** (1 / 3)
+
+    alpha_deg = np.interp(
+        t,
+        [0, 1, 2],
+        [60.0, alpha_sb_deg, 54.0 + 10.0 / 60.0],
+    )
+
+    u = np.interp(t, [0, 1, 2], [0.25, 0.233, 0.226])
 
     alpha = np.deg2rad(alpha_deg)
 
@@ -248,8 +276,14 @@ def _(
     sample_width = cube_slider.value
     layer_period = np.dot(a1, ez)
 
+    reference_scale = (
+        a_sb * np.sin(np.deg2rad(alpha_sb_deg) / 2)
+        / (a * np.sin(alpha / 2))
+    )
+
     mask_xy = np.all(
-        np.abs(candidate_positions[:, :2]) <= sample_width / 2,
+        np.abs(candidate_positions[:, :2] * reference_scale)
+        <= sample_width / 2 + 1e-8,
         axis=1,
     )
 

@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.23.13"
-app = marimo.App(width="medium")
+app = marimo.App(width="full")
 
 
 @app.cell(hide_code=True)
@@ -52,9 +52,29 @@ def _():
 
 
 @app.cell(hide_code=True)
-def _(cube_slider, layer_slider, show_cell, distortion_slider):
-    import numpy as np
+def _():
     import pyvista as pv
+
+    plotter = pv.Plotter()
+    plotter.set_background("#20253b")
+    plotter.add_axes()
+
+    plotter.camera_position = [
+        (25, 25, 25),
+        (0, 0, 0),
+        (0, 0, 1),
+    ]
+
+    scene = plotter.trame.show(mode="client")
+
+    scene # noqa
+    return plotter, pv, scene
+
+
+@app.cell(hide_code=True)
+def _(cube_slider, layer_slider, show_cell, distortion_slider,
+      plotter, pv, scene):
+    import numpy as np
 
     t = distortion_slider.value / 100.0
 
@@ -110,9 +130,6 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider):
             if differences == 1:
                 lines.extend([2, i, j])
 
-    plotter = pv.Plotter()
-    plotter.set_background("#20252b")
-
     ez = (a1 + a2 + a3) / np.linalg.norm(a1 + a2 + a3)
     ex = (a2 - a1) / np.linalg.norm(a2 - a1)
     ey = np.cross(ez, ex)
@@ -153,14 +170,24 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider):
 
     crystal_positions = candidate_positions[mask_xy & mask_z]
 
+    for name in ("cell", "atoms", "short_bonds", "long_bonds"):
+        plotter.remove_actor(
+            name,
+            reset_camera=False,
+            render=False,
+        )
+
     if show_cell.value:
         cell = pv.PolyData((vertices - center) @ basis)
         cell.lines = np.array(lines)
 
         plotter.add_mesh(
             cell,
+            name="cell",
             color="#8abbd8",
             line_width=3,
+            reset_camera=False,
+            render=False,
         )
 
 
@@ -178,8 +205,11 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider):
 
     plotter.add_mesh(
         atoms,
+        name="atoms",
         color="#d5d9df",
         smooth_shading=True,
+        reset_camera=False,
+        render=False,
     )
 
     delta = (1 - 2 * u) * (a1 + a2 + a3)
@@ -204,9 +234,9 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider):
         & (distances <= d_long + 1e-6)
     )
 
-    for mask, radius in [
-        (short_bonds, 0.12),
-        (long_bonds, 0.12 * (1 - t)),
+    for name, mask, radius in [
+        ("short_bonds", short_bonds, 0.12),
+        ("short_bonds", long_bonds, 0.12 * (1 - t)),
     ]:
         if radius <= 0 or not np.any(mask):
             continue
@@ -228,14 +258,14 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider):
 
         plotter.add_mesh(
             bonds,
+            name=name,
             color="a8b8c8",
             smooth_shading=True,
+            reset_camera=False,
+            render=False,
         )
 
-    plotter.add_axes()
-    plotter.camera_position = "iso"
-
-    plotter.trame.show(mode="html")
+    scene.viewer.update()
     return  # noqa
 
 

@@ -43,10 +43,12 @@ def _():
         debounce=True,
     )
 
-    mo.vstack([
-        mo.hstack([cube_slider, layer_slider, show_cell]),
-        distortion_slider,
-    ])
+    mo.vstack(
+        [
+            mo.hstack([cube_slider, layer_slider, show_cell]),
+            distortion_slider,
+        ]
+    )
 
     return cube_slider, layer_slider, show_cell, distortion_slider, mo
 
@@ -55,13 +57,13 @@ def _():
 def _(mo, set_camera):
     view_3d = mo.ui.button(
         label="3D",
-        on_click=lambda _: set_camera("3D")
+        on_click=lambda _: set_camera("3D"),
     )
 
     view_top = mo.ui.button(
-            label="Top",
-            on_click=lambda _: set_camera("Top"),
-        )
+        label="Top",
+        on_click=lambda _: set_camera("Top"),
+    )
 
     view_x = mo.ui.button(
         label="Side X",
@@ -82,7 +84,7 @@ def _(mo, set_camera):
         [view_3d, view_top, view_x, view_y, view_cubic],
         justify="start",
     )
-    return # noqa
+    return  # noqa
 
 
 @app.cell(hide_code=True)
@@ -115,7 +117,7 @@ def _():
             (0, 0, 1),
         ],
         "Cubic [001]": [
-            (0, -45 * (2 / 3)**0.5, 45 / 3**0.5),
+            (0, -45 * (2 / 3) ** 0.5, 45 / 3**0.5),
             (0, 0, 0),
             (1 / 2**0.5, 1 / 6**0.5, 1 / 3**0.5),
         ],
@@ -125,7 +127,6 @@ def _():
 
     plotter.enable_parallel_projection()
     plotter.camera.parallel_scale = 16.0
-
 
     def set_mesh(name, mesh, **kwargs):
         actor = plotter.actors.get(name)
@@ -149,19 +150,15 @@ def _():
             actor.mapper.Update()
             actor.visibility = True
 
-
     scene = plotter.trame.show(mode="client")
-
 
     def sync_camera(*args, **kwargs):
         scene.viewer.push_camera()
-
 
     for view in scene.viewer.views:
         view.on_ready = sync_camera
 
     scene.viewer.layout.flush_content()
-
 
     def set_camera(name):
         plotter.camera_position = camera_views[name]
@@ -169,14 +166,21 @@ def _():
         plotter.camera.parallel_scale = 16.0
         scene.viewer.push_camera()
 
-
-    scene # noqa
+    scene  # noqa
     return plotter, pv, scene, set_mesh, set_camera
 
 
 @app.cell(hide_code=True)
-def _(cube_slider, layer_slider, show_cell, distortion_slider,
-      plotter, pv, scene, set_mesh):
+def _(
+    cube_slider,
+    layer_slider,
+    show_cell,
+    distortion_slider,
+    plotter,
+    pv,
+    scene,
+    set_mesh,
+):
     import numpy as np
 
     t = distortion_slider.value / 100.0
@@ -189,46 +193,34 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider,
 
     a1 = a * np.array([1.0, 0.0, 0.0])
 
-    a2 = a * np.array([
-        np.cos(alpha),
-        np.sin(alpha),
-        0.0
-    ])
+    a2 = a * np.array([np.cos(alpha), np.sin(alpha), 0.0])
 
     x3 = np.cos(alpha)
-    y3 = (np.cos(alpha) - np.cos(alpha)**2) / np.sin(alpha)
+    y3 = (np.cos(alpha) - np.cos(alpha) ** 2) / np.sin(alpha)
     z3 = np.sqrt(1.0 - x3**2 - y3**2)
 
     a3 = a * np.array([x3, y3, z3])
 
     lattice = np.array([a1, a2, a3])
 
-    fractional_positions = np.array([
-        [u, u, u],
-        [1.0 - u, 1.0 - u, 1.0 - u],
-    ])
+    fractional_positions = np.array(
+        [
+            [u, u, u],
+            [1.0 - u, 1.0 - u, 1.0 - u],
+        ]
+    )
 
     atom_positions = fractional_positions @ lattice
 
-    bits = [
-        (i, j, k)
-        for i in (0, 1)
-        for j in (0, 1)
-        for k in (0, 1)
-    ]
+    bits = [(i, j, k) for i in (0, 1) for j in (0, 1) for k in (0, 1)]
 
-    vertices = np.array([
-        i * a1 + j * a2 + k * a3
-        for i, j, k in bits
-    ])
+    vertices = np.array([i * a1 + j * a2 + k * a3 for i, j, k in bits])
 
     lines = []
 
     for i in range(len(bits)):
         for j in range(i + 1, len(bits)):
-            differences = sum(
-                x != y for x, y in zip(bits[i], bits[j])
-            )
+            differences = sum(x != y for x, y in zip(bits[i], bits[j]))
 
             if differences == 1:
                 lines.extend([2, i, j])
@@ -239,13 +231,15 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider,
 
     basis = np.column_stack([ex, ey, ez])
 
-    candidate_positions = np.array([
-        position + i * a1 + j * a2 + k * a3
-        for i in range(-6, 7)
-        for j in range(-6, 7)
-        for k in range(-6, 7)
-        for position in atom_positions
-    ])
+    candidate_positions = np.array(
+        [
+            position + i * a1 + j * a2 + k * a3
+            for i in range(-6, 7)
+            for j in range(-6, 7)
+            for k in range(-6, 7)
+            for position in atom_positions
+        ]
+    )
 
     center = atom_positions.mean(axis=0)
 
@@ -260,16 +254,11 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider,
     )
 
     layer_count = int(layer_slider.value)
-    first_layer = - (layer_count // 2)
+    first_layer = -(layer_count // 2)
 
-    layer_index = np.rint(
-        candidate_positions[:, 2] / layer_period
-    ).astype(int)
+    layer_index = np.rint(candidate_positions[:, 2] / layer_period).astype(int)
 
-    mask_z = (
-        (layer_index >= first_layer)
-        * (layer_index < first_layer + layer_count)
-    )
+    mask_z = (layer_index >= first_layer) * (layer_index < first_layer + layer_count)
 
     crystal_positions = candidate_positions[mask_xy & mask_z]
 
@@ -322,10 +311,7 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider,
 
     short_bonds = distances <= d_short + 1e-6
 
-    long_bonds = (
-        (distances > d_short + 1e-6)
-        & (distances <= d_long + 1e-6)
-    )
+    long_bonds = (distances > d_short + 1e-6) & (distances <= d_long + 1e-6)
 
     for name, mask, radius in [
         ("short_bonds", short_bonds, 0.12),
@@ -335,11 +321,13 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider,
             set_mesh(name, None)
             continue
 
-        connectivity = np.column_stack([
-            np.full(np.count_nonzero(mask), 2),
-            pair_i[mask],
-            pair_j[mask],
-        ]).ravel()
+        connectivity = np.column_stack(
+            [
+                np.full(np.count_nonzero(mask), 2),
+                pair_i[mask],
+                pair_j[mask],
+            ]
+        ).ravel()
 
         bonds = pv.PolyData(
             crystal_positions,

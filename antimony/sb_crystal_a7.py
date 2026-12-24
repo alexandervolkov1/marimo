@@ -65,6 +65,8 @@ def _():
         (0, 0, 1),
     ]
 
+    plotter.enable_parallel_projection()
+    plotter.camera.parallel_scale = 16.0
     scene = plotter.trame.show(mode="client")
 
     scene # noqa
@@ -236,7 +238,7 @@ def _(cube_slider, layer_slider, show_cell, distortion_slider,
 
     for name, mask, radius in [
         ("short_bonds", short_bonds, 0.12),
-        ("short_bonds", long_bonds, 0.12 * (1 - t)),
+        ("long_bonds", long_bonds, 0.12 * (1 - t)),
     ]:
         if radius <= 0 or not np.any(mask):
             continue

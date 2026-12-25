@@ -33,12 +33,22 @@ def _():
         label="Unit cell",
     )
 
-    distortion_slider = mo.ui.slider(
+    strain_slider = mo.ui.slider(
         start=0,
-        stop=200,
+        stop=600,
         step=1,
         value=100,
-        label="A7 distortion, %",
+        label="Rhombohedral strain, %",
+        show_value=True,
+        debounce=True,
+    )
+
+    displacement_slider = mo.ui.slider(
+        start=0,
+        stop=480,
+        step=1,
+        value=100,
+        label="Internal displacement, %",
         show_value=True,
         debounce=True,
     )
@@ -46,11 +56,18 @@ def _():
     mo.vstack(
         [
             mo.hstack([cube_slider, layer_slider, show_cell]),
-            distortion_slider,
+            mo.hstack([strain_slider, displacement_slider]),
         ]
     )
 
-    return cube_slider, layer_slider, show_cell, distortion_slider, mo
+    return (
+        cube_slider,
+        layer_slider,
+        show_cell,
+        strain_slider,
+        displacement_slider,
+        mo,
+    )
 
 
 @app.cell(hide_code=True)
@@ -179,7 +196,8 @@ def _(
     cube_slider,
     layer_slider,
     show_cell,
-    distortion_slider,
+    strain_slider,
+    displacement_slider,
     plotter,
     pv,
     scene,
@@ -187,13 +205,14 @@ def _(
 ):
     import numpy as np
 
-    t = distortion_slider.value / 100.0
+    t_strain = strain_slider.value / 100.0
+    t_displacement = displacement_slider.value / 100.0
 
     a_sb = 4.50661
     alpha_sb_deg = 57.0 + 6.5 / 60.0
 
-    alpha_deg = 60.0 + t * (alpha_sb_deg - 60.0)
-    u = 0.25 + t * (0.233 - 0.25)
+    alpha_deg = 60.0 + t_strain * (alpha_sb_deg - 60.0)
+    u = 0.25 + t_displacement * (0.233 - 0.25)
 
     alpha = np.deg2rad(alpha_deg)
 
@@ -208,16 +227,6 @@ def _(
     )
 
     a = (volume_sb / volume_factor(alpha)) ** (1 / 3)
-
-    alpha_deg = np.interp(
-        t,
-        [0, 1, 2],
-        [60.0, alpha_sb_deg, 54.0 + 10.0 / 60.0],
-    )
-
-    u = np.interp(t, [0, 1, 2], [0.25, 0.233, 0.226])
-
-    alpha = np.deg2rad(alpha_deg)
 
     a1 = a * np.array([1.0, 0.0, 0.0])
 
@@ -349,7 +358,7 @@ def _(
 
     for name, mask, radius in [
         ("short_bonds", short_bonds, 0.12),
-        ("long_bonds", long_bonds, 0.12 * (1 - t)),
+        ("long_bonds", long_bonds, 0.12 * max(0.0, 1 - t_displacement)),
     ]:
         if radius <= 0 or not np.any(mask):
             set_mesh(name, None)

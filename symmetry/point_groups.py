@@ -23,7 +23,7 @@ def _(mo):
     - Операции: $E$.
     - Порядок группы: $1$.
     """)
-    return
+    return # noqa
 
 
 @app.cell(hide_code=True)
@@ -108,7 +108,7 @@ def _(np, pv, vertex_colors, vertices):
     scene.viewer.layout.flush_content()
 
     scene # noqa
-    return
+    return # noqa
 
 
 @app.cell(hide_code=True)
@@ -160,7 +160,7 @@ def _(identity, mo, np, vertex_names, vertex_select, vertices):
         | Совпадение | `{_unchanged}` |
         """
     )
-    return
+    return # noqa
 
 
 if __name__ == "__main__":

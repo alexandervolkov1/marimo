@@ -25,6 +25,9 @@ def _(mo, np, pv):
             actor.mapper.dataset = mesh
             actor.mapper.Update()
 
+            if "color" in kwargs:
+                actor.prop.color = kwargs["color"]
+
     def draw_object(plotter, vertices, selected):
         lines = np.array(
             [
